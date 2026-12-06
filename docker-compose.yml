@@ -6,7 +6,6 @@ services:
     cpus: 2.0
     mem_limit: 1g
     pids_limit: 256
-    read_only: true
     tmpfs:
       - /tmp
     init: true
@@ -28,8 +27,29 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    develop:
+      watch:
+        - action: sync
+          path: .
+          target: /app
+          ignore:
+            - .git/
+            - .local-certs/
+            - dist/
+            - node_modules/
+            - package.json
+            - package-lock.json
+            - Dockerfile
+            - docker-compose.yml
+            - docker-compose.tls.yml
+            - test-results/
+        - action: rebuild
+          path: package.json
+        - action: rebuild
+          path: package-lock.json
+        - action: rebuild
+          path: Dockerfile
     volumes:
-      - .:/app
       - node_modules:/app/node_modules
 
   staging:
