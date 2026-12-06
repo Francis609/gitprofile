@@ -99,8 +99,5 @@
     "vite-portfolio",
     "academic-portfolio",
     "github-api"
-  ],
-  "overrides": {
-    "glob": "^15.0.0"
-  }
+  ]
 }
