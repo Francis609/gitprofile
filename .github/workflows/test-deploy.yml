@@ -5,6 +5,7 @@ on:
     branches: [main]
   schedule:
     - cron: '17 5 * * 1'
+  workflow_dispatch:
 
 jobs:
   test-deploy:
@@ -63,3 +64,17 @@ jobs:
 
       - name: Scan production container
         run: trivy image --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 gitprofile-ci:scan
+
+      - name: Report failed deployment checks
+        if: failure()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          echo "::error title=Scheduled deployment checks failed::Review the failed job logs and fix the issue. Run: ${RUN_URL} Commit: ${COMMIT_SHA}"
+          {
+            echo "## Deployment checks failed"
+            echo "- Workflow run: ${RUN_URL}"
+            echo "- Commit: ${COMMIT_SHA}"
+            echo "Review the failed job logs, fix the underlying issue, and rerun the workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
