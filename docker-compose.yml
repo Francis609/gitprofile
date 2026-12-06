@@ -1,18 +1,65 @@
-version: '3'
 services:
-  app:
+  dev:
     build:
       context: .
-      dockerfile: ./node_modules/vail/runtimes/npm/Dockerfile
-      args:
-        VAIL_NODE_VERSION: 22
-    command: npm run dev -- --host 0.0.0.0
+      target: development
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      VITE_OFFLINE_MOCK: 'true'
     ports:
-      - '5173:5173'
+      - '127.0.0.1:5173:5173'
     volumes:
-      - .:/var/www/html
-    networks:
-      - vail
-networks:
-  vail:
-    driver: bridge
+      - .:/app
+      - node_modules:/app/node_modules
+
+  staging:
+    profiles: [staging]
+    build:
+      context: .
+      target: runtime
+      args:
+        BUILD_MODE: staging
+    ports:
+      - '8081:8080'
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  prod:
+    profiles: [prod]
+    build:
+      context: .
+      target: runtime
+      args:
+        BUILD_MODE: production
+    ports:
+      - '8080:8080'
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  node_modules:

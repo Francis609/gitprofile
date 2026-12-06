@@ -6,6 +6,7 @@ import { formatDistance } from 'date-fns';
 import { SanitizedBlog } from '../../interfaces/sanitized-config';
 import { ga, skeleton } from '../../utils';
 import { Article } from '../../interfaces/article';
+import { offlineArticles } from '../../utils/offline-fixtures';
 
 const BlogCard = ({
   loading,
@@ -16,9 +17,12 @@ const BlogCard = ({
   blog: SanitizedBlog;
   googleAnalyticsId?: string;
 }) => {
-  const [articles, setArticles] = useState<Article[]>([]);
+  const [articles, setArticles] = useState<Article[]>(
+    import.meta.env.VITE_OFFLINE_MOCK === 'true' ? offlineArticles : [],
+  );
 
   useEffect(() => {
+    if (import.meta.env.VITE_OFFLINE_MOCK === 'true') return;
     if (blog.source === 'medium') {
       getMediumPost({
         user: blog.username,

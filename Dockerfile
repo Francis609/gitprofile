@@ -1,0 +1,48 @@
+# Development target with bind-mounted source and container-owned dependencies.
+FROM node:22-alpine AS development
+WORKDIR /app
+RUN npm install --global npm@latest \
+  && chown -R node:node /usr/local/lib/node_modules/npm /usr/local/bin/npm \
+  && chown node:node /app
+COPY --chown=node:node package.json package-lock.json ./
+USER node
+RUN npm ci
+COPY --chown=node:node . .
+USER root
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+  && chown -R node:node /app/node_modules
+USER node
+EXPOSE 5173
+CMD ["node", "node_modules/vite/bin/vite.js", "--mode", "development", "--host", "0.0.0.0"]
+
+# Compile a selected Vite mode into static assets.
+FROM node:22-alpine AS builder
+WORKDIR /app
+RUN chown node:node /app
+COPY --chown=node:node package.json package-lock.json ./
+USER node
+RUN npm ci
+COPY --chown=node:node . .
+ARG BUILD_MODE=production
+RUN npm run build -- --mode ${BUILD_MODE}
+
+# Small local static server for staging/production-like preview.
+FROM nginxinc/nginx-unprivileged:alpine AS runtime
+USER root
+RUN apk upgrade --no-cache
+USER 101
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/nginx/html
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
+
+FROM nginxinc/nginx-unprivileged:alpine AS runtime-tls
+USER root
+RUN apk upgrade --no-cache
+USER 101
+COPY nginx.tls.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/nginx/html
+EXPOSE 8080 8443
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
