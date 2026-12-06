@@ -27,7 +27,7 @@ jobs:
         run: npm audit --audit-level=low
 
       - name: Set up Trivy
-        uses: aquasecurity/setup-trivy@v0.2.4
+        uses: aquasecurity/setup-trivy@v0.3.1
 
       - name: Scan repository files
         run: >-
