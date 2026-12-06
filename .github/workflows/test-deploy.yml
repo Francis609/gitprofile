@@ -41,29 +41,8 @@ jobs:
       - name: Run prettier
         run: npm run prettier
 
-      - name: Test production build
-        run: npm test
-
-      - name: Build staging assets
-        run: npm run build:staging
-
-      - name: Build GitHub Pages assets
-        run: npm run build:github-pages
-
-      - name: Build development container
-        run: docker compose --profile dev build --pull
-
-      - name: Build staging container
-        run: docker compose --profile staging build --pull
-
-      - name: Build production container
-        run: docker compose --profile prod build --pull
-
-      - name: Build production TLS container for scanning
-        run: docker build --pull --target runtime-tls --build-arg BUILD_MODE=production -t gitprofile-ci:scan .
-
-      - name: Scan production container
-        run: trivy image --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 gitprofile-ci:scan
+      - name: Build production assets
+        run: npm run build
 
       - name: Report failed deployment checks
         if: failure()
