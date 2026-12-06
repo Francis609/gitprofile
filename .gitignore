@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.local-certs/
 dist
 dist-ssr
 *.local
@@ -25,3 +26,4 @@ dist-ssr
 .playwright-cli/
 .playwright-mcp/
 test-results/browser/
+test-results/.last-run.json

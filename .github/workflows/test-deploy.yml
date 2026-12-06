@@ -1,6 +1,8 @@
 name: Test Deployment
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
   schedule:
@@ -26,6 +28,44 @@ jobs:
       - name: Audit npm dependencies
         run: npm audit --audit-level=low
 
+      - name: Run unit and optimization tests
+        run: npm test
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Create ephemeral TLS certificates
+        run: |
+          mkdir -p .local-certs
+          openssl req -x509 -nodes -newkey rsa:2048 -sha256 -days 1 \
+            -keyout .local-certs/localhost-key.pem \
+            -out .local-certs/localhost.pem \
+            -subj '/CN=localhost' \
+            -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1'
+          chmod 644 .local-certs/localhost-key.pem
+
+      - name: Start Compose services
+        run: >-
+          docker compose --profile staging --profile prod up --detach
+          --build --wait dev staging prod
+
+      - name: Run smoke tests
+        run: npm run test:smoke
+        env:
+          DEV_URL: http://127.0.0.1:5173/
+          STAGING_URL: http://127.0.0.1:8081/
+          PROD_URL: https://127.0.0.1:8443/
+
+      - name: Run end-to-end browser tests
+        run: npm run test:e2e
+        env:
+          APP_URL: https://127.0.0.1:8443/
+          HTTP_URL: http://127.0.0.1:8080/
+
+      - name: Stop Compose services
+        if: always()
+        run: docker compose --profile staging --profile prod down --volumes --remove-orphans
+
       - name: Set up Trivy
         uses: aquasecurity/setup-trivy@v0.3.1
 
@@ -43,6 +83,9 @@ jobs:
 
       - name: Build production assets
         run: npm run build
+
+      - name: Build GitHub Pages assets
+        run: npm run build:github-pages
 
       - name: Report failed deployment checks
         if: failure()

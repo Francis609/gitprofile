@@ -27,6 +27,10 @@ import ExternalProjectCard from './external-project-card';
 import BlogCard from './blog-card';
 import Footer from './footer';
 import PublicationCard from './publication-card';
+import {
+  offlineGithubProjects,
+  offlineProfile,
+} from '../utils/offline-fixtures';
 
 /**
  * Formats the GitHub rate limit reset time for display.
@@ -69,6 +73,8 @@ const formatRateLimitReset = (error: AxiosError): string | null => {
  * @param {Object} sanitizedConfig - the validated configuration object
  * @return {JSX.Element} the rendered profile
  */
+const offlineMock = import.meta.env.VITE_OFFLINE_MOCK === 'true';
+
 const GitProfileContent = ({
   sanitizedConfig,
 }: {
@@ -84,6 +90,9 @@ const GitProfileContent = ({
 
   const getGithubProjects = useCallback(
     async (publicRepoCount: number): Promise<GithubProject[]> => {
+      if (offlineMock) {
+        return offlineGithubProjects;
+      }
       if (sanitizedConfig.projects.github.mode === 'automatic') {
         if (publicRepoCount === 0) {
           return [];
@@ -158,9 +167,20 @@ const GitProfileContent = ({
       setLoading(true);
       setError(null);
 
-      const response = await axios.get(
-        `https://api.github.com/users/${sanitizedConfig.github.username}`,
-      );
+      const response = offlineMock
+        ? {
+            data: {
+              avatar_url: offlineProfile.avatar,
+              name: offlineProfile.name,
+              bio: offlineProfile.bio,
+              location: offlineProfile.location,
+              company: offlineProfile.company,
+              public_repos: offlineGithubProjects.length,
+            },
+          }
+        : await axios.get(
+            `https://api.github.com/users/${sanitizedConfig.github.username}`,
+          );
       const data = response.data;
 
       setProfile({
@@ -189,7 +209,7 @@ const GitProfileContent = ({
   ]);
 
   useEffect(() => {
-    setupHotjar(sanitizedConfig.hotjar);
+    if (!offlineMock) setupHotjar(sanitizedConfig.hotjar);
     // loadData is an async fetch that sets state. Satisfying set-state-in-effect
     // here means moving data fetching out of the effect entirely (a data library
     // or `use()`), which is a separate change from deriving theme/error above.
@@ -229,7 +249,9 @@ const GitProfileContent = ({
                     profile={profile}
                     loading={loading}
                     avatarRing={sanitizedConfig.themeConfig.displayAvatarRing}
-                    resumeFileUrl={sanitizedConfig.resume.fileUrl}
+                    resumeFileUrl={
+                      offlineMock ? '' : sanitizedConfig.resume.fileUrl
+                    }
                   />
                   <DetailsCard
                     profile={profile}
@@ -280,16 +302,17 @@ const GitProfileContent = ({
                       publications={sanitizedConfig.publications}
                     />
                   )}
-                  {sanitizedConfig.projects.external.projects.length !== 0 && (
-                    <ExternalProjectCard
-                      loading={loading}
-                      header={sanitizedConfig.projects.external.header}
-                      externalProjects={
-                        sanitizedConfig.projects.external.projects
-                      }
-                      googleAnalyticId={sanitizedConfig.googleAnalytics.id}
-                    />
-                  )}
+                  {!offlineMock &&
+                    sanitizedConfig.projects.external.projects.length !== 0 && (
+                      <ExternalProjectCard
+                        loading={loading}
+                        header={sanitizedConfig.projects.external.header}
+                        externalProjects={
+                          sanitizedConfig.projects.external.projects
+                        }
+                        googleAnalyticId={sanitizedConfig.googleAnalytics.id}
+                      />
+                    )}
                   {sanitizedConfig.blog.display && (
                     <BlogCard
                       loading={loading}

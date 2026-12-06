@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify';
 import { skeleton } from '../../utils';
 
 const Footer = ({
@@ -14,7 +15,15 @@ const Footer = ({
       {loading ? (
         skeleton({ widthCls: 'w-52', heightCls: 'h-6' })
       ) : (
-        <div dangerouslySetInnerHTML={{ __html: content }} />
+        <div
+          dangerouslySetInnerHTML={{
+            __html: DOMPurify.sanitize(content, {
+              ALLOWED_TAGS: ['a', 'br', 'em', 'i', 'p', 'span', 'strong'],
+              ALLOWED_ATTR: ['href', 'title'],
+              ALLOW_DATA_ATTR: false,
+            }),
+          }}
+        />
       )}
     </div>
   );

@@ -1,0 +1,13 @@
+node_modules
+npm-debug.log*
+dist
+dist-ssr
+.git
+.local-certs
+.github
+.vscode
+.idea
+*.local
+.env
+.env.*
+!.env.example
