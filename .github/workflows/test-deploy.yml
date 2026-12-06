@@ -3,6 +3,8 @@ name: Test Deployment
 on:
   pull_request:
     branches: [main]
+  schedule:
+    - cron: '17 5 * * 1'
 
 jobs:
   test-deploy:
@@ -20,13 +22,44 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=low
+
+      - name: Set up Trivy
+        uses: aquasecurity/setup-trivy@v0.2.4
+
+      - name: Scan repository files
+        run: >-
+          trivy fs --scanners vuln,misconfig,secret
+          --severity HIGH,CRITICAL --exit-code 1
+          --skip-dirs node_modules --skip-dirs dist --skip-dirs .local-certs .
+
       - name: Run lint
         run: npm run lint
 
       - name: Run prettier
         run: npm run prettier
 
-      - name: Build
-        run: npm run build
-        env:
-          CI: ''
+      - name: Test production build
+        run: npm test
+
+      - name: Build staging assets
+        run: npm run build:staging
+
+      - name: Build GitHub Pages assets
+        run: npm run build:github-pages
+
+      - name: Build development container
+        run: docker compose --profile dev build --pull
+
+      - name: Build staging container
+        run: docker compose --profile staging build --pull
+
+      - name: Build production container
+        run: docker compose --profile prod build --pull
+
+      - name: Build production TLS container for scanning
+        run: docker build --pull --target runtime-tls --build-arg BUILD_MODE=production -t gitprofile-ci:scan .
+
+      - name: Scan production container
+        run: trivy image --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 gitprofile-ci:scan
