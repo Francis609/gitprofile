@@ -59,6 +59,34 @@ To view a live example, **[click here](https://arifszn.github.io/gitprofile)**.
   <img src="https://github.com/arifszn/gitprofile/assets/45073703/406e8368-415a-42ef-89c5-d43cc8bbeb19" alt="Themes">
 </p>
 
+## 🧰 Tech Stack
+
+GitProfile is a static React single-page app — there is no database and no backend. The profile, avatar, bio and repositories are fetched from the public GitHub API at runtime, so portfolio content updates without a redeploy. This fork also includes optional Sentry telemetry and an optional E2B sandbox API (`e2b-api.mjs`) exposed through the development proxy.
+
+<!-- tech-stack:start -->
+
+- **Runtime:** Node.js `22.x`
+- **UI:** React + React DOM `^19.2.8`
+- **Language:** TypeScript `^6.0.3`
+- **Build:** Vite (Rolldown) `^8.2.2`
+- **Styling:** Tailwind CSS + daisyUI `^4.3.3` / `^5.7.22`
+- **Data fetching:** Axios `^1.20.0`
+- **Dates:** date-fns `^4.4.0`
+- **Icons:** react-icons `^5.7.0`
+- **Sanitization:** DOMPurify `^3.5.1`
+- **Monitoring:** Sentry `^11.23.0`
+- **Sandbox execution:** E2B `^2.9.1`
+- **Blog posts:** @arifszn/blog-js `^2.0.6`
+- **Unit tests:** Vitest `^5.1.2`
+- **Browser tests:** Playwright `^1.65.2`
+- **Lint and format:** ESLint + Prettier `^10.9.1` / `^3.9.6`
+- **PWA:** vite-plugin-pwa `^1.3.0`
+- **Deployment:** GitHub Pages or Docker (multi-stage) + nginx
+
+<!-- tech-stack:end -->
+
+The block above is generated from `package.json` and `Dockerfile`. Run `npm run skills:update` after dependency changes; CI runs `npm run skills:check` to catch drift.
+
 ## 🛠 Installation & Setup
 
 There are three ways to use **GitProfile**. Use any.

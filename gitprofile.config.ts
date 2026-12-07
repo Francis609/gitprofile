@@ -1,8 +1,59 @@
-// gitprofile.config.ts
+// Personal stack first, followed by additional tools used in this project.
+const personalSkills = [
+  'JavaScript',
+  'TypeScript',
+  'React',
+  'Next.js',
+  'Vue.js',
+  'Tailwind CSS',
+  'Go',
+  'PHP',
+  'Node.js',
+  'NestJS',
+  'Express.js',
+  'Laravel',
+  'Gin',
+  'PostgreSQL',
+  'MySQL',
+  'Redis',
+  'Cassandra',
+  'ClickHouse',
+  'Elasticsearch',
+  'AWS',
+  'Firebase',
+  'Docker',
+  'Kubernetes',
+  'Git',
+  'GitHub',
+  'GitHub Actions',
+  'Python',
+  'Vite',
+  'Docker Compose',
+  'DaisyUI',
+  'Progressive Web Apps',
+  'Playwright',
+  'Vitest',
+  'ESLint',
+  'Prettier',
+  'PostCSS',
+  'Sentry',
+  'E2B Code Interpreter',
+  'Axios',
+  'Date-fns',
+  'DOMPurify',
+  'Hotjar',
+  'React Icons',
+  'React Hooks',
+  'React Refresh',
+  'TypeScript ESLint',
+  'Vite HTML Plugin',
+  'Blog Integrations',
+  'HTML5',
+];
 
 const CONFIG = {
   github: {
-    username: 'your-github-username', // Your GitHub org/user name. (This is the only required config)
+    username: 'Francis609', // Your GitHub org/user name. (This is the only required config)
   },
   /**
    * If you are deploying to https://<USERNAME>.github.io/, for example your repository is at https://github.com/arifszn/arifszn.github.io, set base to '/'.
@@ -61,10 +112,18 @@ const CONFIG = {
     email: '',
   },
   resume: { fileUrl: '' },
-  skills: ['TypeScript'],
+  // Edit personalSkills above to list your verified skills; detected tools are appended at build time.
+  skills: personalSkills,
   experiences: [],
   certifications: [],
-  educations: [],
+  educations: [
+    {
+      institution: 'Elitte College of Engineering',
+      degree: 'BTech',
+      from: '2022',
+      to: '2025',
+    },
+  ],
   publications: [],
   // Blog posts are hidden until a verified username is configured.
   blog: {
@@ -135,7 +194,7 @@ const CONFIG = {
   // Optional Footer. Supports plain text or HTML.
   footer: 'Made with GitProfile',
 
-  enablePWA: true,
+  enablePWA: false,
 };
 
 export default CONFIG;

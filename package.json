@@ -15,30 +15,43 @@
   "scripts": {
     "dev": "vite --mode development --host 0.0.0.0",
     "dev:local": "vite --mode development --host 0.0.0.0",
+    "docs:preview": "npx --yes seemore .",
     "build:local": "tsc && vite build --mode production",
     "build:github-pages": "tsc && vite build --mode github-pages",
     "build:staging": "tsc && vite build --mode staging",
+    "staging": "npm run build:staging",
+    "prod": "npm run build:local",
     "preview:local": "vite preview --host 0.0.0.0",
     "preview:staging": "vite preview --mode staging --host 0.0.0.0",
     "preview:production": "vite preview --mode production --host 0.0.0.0",
     "build": "tsc && vite build",
-    "test": "npm run build && vitest run tests/optimization.test.mjs tests/integration-config.test.mjs",
+    "test": "npm run build && vitest run",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint . --fix --report-unused-disable-directives --max-warnings 0",
+    "skills:check": "node scripts/sync-agent-skills.mjs --check",
+    "skills:update": "node scripts/sync-agent-skills.mjs --write",
+    "status": "node scripts/repo-status.mjs",
+    "logs:collect": "node scripts/collect-compose-logs.mjs",
     "prettier": "prettier --check \"./**/*.{js,jsx,ts,tsx,css,md,json}\"",
     "prettier:fix": "prettier --write \"./**/*.{js,jsx,ts,tsx,css,md,json}\"",
     "preview": "vite preview",
-    "test:smoke": "vitest run tests/smoke.test.mjs",
+    "test:smoke": "vitest run --config vitest.external.config.ts tests/smoke.test.mjs",
+    "test:smoke:compose": "node scripts/test-smoke-compose.mjs",
+    "test:live-api": "vitest run --config vitest.external.config.ts tests/live-github-api.test.mjs",
     "test:browser": "playwright test",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@e2b/code-interpreter": "^2.9.1",
+    "@sentry/node": "^11.23.0",
+    "@sentry/react": "^11.23.0",
     "dompurify": "^3.5.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
   "overrides": {
-    "glob": "^15.0.0"
+    "glob": "^15.0.0",
+    "tar": "^8.1.4"
   },
   "devDependencies": {
     "@arifszn/blog-js": "^2.0.6",

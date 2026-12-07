@@ -14,8 +14,11 @@ Do not invent values. Leave anything the user does not supply as an empty string
 
 ```shell
 gh auth status   # is the GitHub CLI authenticated?
-node --version   # Node.js 20+ is required either way
+node --version   # Node.js 20+ is required; 22 is used by CI and Docker
+npm --version
 ```
+
+The repository includes `package-lock.json`; use `npm ci` for reproducible dependency installation. GitHub Pages deployment also requires Git and an authenticated `gh` CLI. Static-host deployment does not require `gh`.
 
 - **Path A — GitHub Pages** (requires an authenticated `gh`): the portfolio lives in the user's own fork and redeploys automatically on every commit. Prefer this when `gh` is available.
 - **Path B — any static host** (no `gh`, no fork, no GitHub setup): clone, build, and push the static output to Surge, Vercel, or Netlify with `npx`. The portfolio still syncs profile data from the GitHub API at runtime; only config changes need a manual redeploy.
@@ -53,15 +56,18 @@ Set `base` to the value from A1, `github.username` to the user's username, and f
 ### A4. Verify locally
 
 ```shell
-npm install
+npm ci
 npm run lint
 npm run prettier
-npm run build
+npm test
+npm run build:github-pages
 ```
 
-All four must pass. The deploy workflow runs `npm run build`, so a build failure breaks the deploy; keep lint and formatting clean too, since pull-request CI enforces them. `npm run prettier:fix` fixes formatting.
+All checks must pass. `npm run build:github-pages` verifies the mode used by the Pages deploy workflow. `npm test` builds production assets and runs Vitest. Use `npm run prettier:fix` or `npm run lint:fix` to apply automatic fixes, then rerun the checks.
 
-Optionally run `npm run dev` and confirm the site loads at `http://localhost:5173<base>`.
+Optionally run `npm run dev` and confirm the site loads at `http://localhost:5173<base>`. The dev server uses offline fixtures only when `VITE_OFFLINE_MOCK=true`; otherwise public GitHub API calls are unauthenticated and subject to rate limits.
+
+CI also runs a live GitHub API check against the public `octocat` account, Docker Compose smoke/browser tests, and Trivy. Smoke and browser tests need their target services running. The live check is opt-in locally: set `RUN_LIVE_API_TESTS=true` and `LIVE_GITHUB_USERNAME=octocat` before `npm run test:live-api` (PowerShell: `$env:RUN_LIVE_API_TESTS='true'; $env:LIVE_GITHUB_USERNAME='octocat'; npm run test:live-api`).
 
 ### A5. Commit and push
 
@@ -125,9 +131,11 @@ Edit `gitprofile.config.ts` as in step A3, with one difference: set `base` to `'
 
 ### B2. Build and verify
 
-Run the commands from A4. The deployable site is the `dist/` directory that `npm run build` produces.
+Run `npm ci`, `npm run lint`, `npm run prettier`, and `npm test` as in A4. For a domain-root static host, set `base: '/'` in `gitprofile.config.ts` and run `npm run build:local`; deploy the resulting `dist/` directory. Do not use `npm run build:github-pages` for this path when the Pages base is a repository subpath.
 
 ### B3. Deploy `dist/`
+
+Deploy the `dist/` directory generated in B2.
 
 Offer the user a choice of free host. All three run via `npx`. Each needs a one-time login; check first, and if a login is needed, ask the user to run it **in their own terminal** — the prompts are interactive (Surge asks for email + password on stdin; Vercel and Netlify open a browser) and cannot be driven through your shell. Credentials persist on disk, so after logging in once the deploy commands run non-interactively.
 

@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import CONFIG from './gitprofile.config.ts';
 import { createHtmlPlugin } from 'vite-plugin-html';
+import { detectProjectSkills } from './scripts/detect-project-skills.mjs';
+import CONFIG from './gitprofile.config.ts';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -14,6 +15,13 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: isGithubPagesBuild ? CONFIG.base || '/' : '/',
+    define: {
+      CONFIG: {
+        ...CONFIG,
+        skills: [...new Set([...CONFIG.skills, ...detectProjectSkills()])],
+      },
+      'import.meta.env.VITE_OFFLINE_MOCK': JSON.stringify(offlineMock),
+    },
     build: {
       rolldownOptions: {
         output: {
@@ -80,18 +88,29 @@ export default defineConfig(({ mode }) => {
           ]
         : []),
     ],
-    define: {
-      CONFIG: CONFIG,
-      'import.meta.env.VITE_OFFLINE_MOCK': JSON.stringify(offlineMock),
+    server: {
+      host: '0.0.0.0',
+      proxy: {
+        '/api': {
+          target: `http://${process.env.E2B_API_HOST || '127.0.0.1'}:3001`,
+          changeOrigin: true,
+          ...(env.E2B_API_ACCESS_TOKEN
+            ? {
+                headers: {
+                  Authorization: `Bearer ${env.E2B_API_ACCESS_TOKEN}`,
+                },
+              }
+            : {}),
+        },
+      },
+      ...(localTls
+        ? {
+            https: {
+              key: readFileSync('/certs/localhost-key.pem'),
+              cert: readFileSync('/certs/localhost.pem'),
+            },
+          }
+        : {}),
     },
-    server: localTls
-      ? {
-          host: '0.0.0.0',
-          https: {
-            key: readFileSync('/certs/localhost-key.pem'),
-            cert: readFileSync('/certs/localhost.pem'),
-          },
-        }
-      : undefined,
   };
 });

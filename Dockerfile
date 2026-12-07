@@ -4,7 +4,7 @@ WORKDIR /app
 RUN npm install --global npm@latest \
   && chown -R node:node /usr/local/lib/node_modules/npm /usr/local/bin/npm \
   && chown node:node /app
-COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node package.json package-lock.json .npmrc ./
 USER node
 RUN npm ci
 COPY --chown=node:node . .
@@ -15,15 +15,29 @@ USER node
 EXPOSE 5173
 CMD ["node", "node_modules/vite/bin/vite.js", "--mode", "development", "--host", "0.0.0.0"]
 
+# Minimal server-side E2B API; the API key is injected at runtime only.
+FROM node:22-alpine AS e2b-api
+WORKDIR /app
+ENV NODE_ENV=production E2B_API_PORT=3001
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --omit=dev \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+COPY e2b-api.mjs ./
+USER node
+EXPOSE 3001
+CMD ["node", "e2b-api.mjs"]
+
 # Compile a selected Vite mode into static assets.
 FROM node:22-alpine AS builder
 WORKDIR /app
 RUN chown node:node /app
-COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node package.json package-lock.json .npmrc ./
 USER node
 RUN npm ci
 COPY --chown=node:node . .
 ARG BUILD_MODE=production
+ARG VITE_SENTRY_DSN
+ENV VITE_SENTRY_DSN=${VITE_SENTRY_DSN}
 RUN npm run build -- --mode ${BUILD_MODE}
 
 # Small local static server for staging/production-like preview.

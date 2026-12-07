@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import axios, { AxiosError } from 'axios';
+import * as Sentry from '@sentry/react';
 import { formatDistance } from 'date-fns';
 import {
   CustomError,
@@ -143,6 +144,7 @@ const GitProfileContent = ({
 
   const handleError = useCallback((error: AxiosError | Error): void => {
     console.error('Error:', error);
+    Sentry.captureException(error);
 
     if (!(error instanceof AxiosError)) {
       setError(GENERIC_ERROR);

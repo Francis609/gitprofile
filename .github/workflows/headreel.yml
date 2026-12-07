@@ -1,0 +1,23 @@
+name: headreel
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # every day at 00:00 UTC
+  workflow_dispatch: # lets you run it from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  banner:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arifszn/headreel@v1
+        with:
+          style: contribution-city
+          publish_mode: branch
+          tagline: BTech - Python - TypeScript - React
+          website: https://github.com/Francis609

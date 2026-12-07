@@ -35,9 +35,23 @@ npm install
 npm run dev
 ```
 
+### Tests
+
+Run the unit and configuration tests before opening a PR:
+
+```sh
+npm test
+```
+
+Browser tests and smoke tests run against the Compose services and are covered by CI; run `npm run test:browser` locally when your change affects rendering or deployment.
+
 ### Linter
 
 Each PR should pass the linter to be accepted. To fix lint and prettier errors, run `npm run lint:fix` and `npm run prettier:fix`.
+
+### Agent skills
+
+Skills in `.agents/skills/` are validated by `npm run skills:check`. If you change dependencies or npm scripts, run `npm run skills:update` to refresh the generated tech-stack and command blocks.
 
 ### Commit Message
 
