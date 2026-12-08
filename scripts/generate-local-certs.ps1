@@ -22,15 +22,21 @@ if ($LASTEXITCODE -ne 0) {
 if ($env:OS -eq 'Windows_NT' -and (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
   $repoName = Split-Path (Split-Path $certDirectory -Parent) -Leaf
   $wslHome = (& wsl.exe -d Ubuntu -- printenv HOME).Trim()
-  if ($LASTEXITCODE -eq 0 -and $wslHome) {
-    $wslKeyPath = "$wslHome/$repoName/.local-certs/localhost-key.pem"
-    & wsl.exe -d Ubuntu -u root -- chgrp 101 $wslKeyPath
-    if ($LASTEXITCODE -eq 0) {
-      & wsl.exe -d Ubuntu -u root -- chmod 640 $wslKeyPath
-    }
-    if ($LASTEXITCODE -ne 0) {
-      throw 'Could not set WSL key permissions. Ensure the project exists under the Ubuntu WSL home directory.'
-    }
+  if ($LASTEXITCODE -ne 0) {
+    throw 'Could not read the Ubuntu WSL home directory. Check that the Ubuntu distribution is installed and running.'
+  }
+  if (-not $wslHome) {
+    throw 'Ubuntu WSL returned an empty home directory.'
+  }
+
+  $wslKeyPath = "$wslHome/$repoName/.local-certs/localhost-key.pem"
+  & wsl.exe -d Ubuntu -u root -- chgrp 101 $wslKeyPath
+  if ($LASTEXITCODE -ne 0) {
+    throw "Could not set the WSL key group on '$wslKeyPath'. Confirm the project copy and key exist in the Ubuntu WSL home directory."
+  }
+  & wsl.exe -d Ubuntu -u root -- chmod 640 $wslKeyPath
+  if ($LASTEXITCODE -ne 0) {
+    throw "Could not set WSL key permissions on '$wslKeyPath'. Confirm the project copy and key exist in the Ubuntu WSL home directory."
   }
 }
 

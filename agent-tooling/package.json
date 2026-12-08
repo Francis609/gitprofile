@@ -1,0 +1,22 @@
+{
+  "name": "@gitprofile/agent-tooling",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Optional MCP and agent SDK workspace, isolated from the GitProfile web app.",
+  "dependencies": {
+    "@google/adk": "2.5.0",
+    "@google/adk-devtools": "2.5.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@openai/agents": "0.21.0",
+    "zod": "^4.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "protobufjs@7.6.6": true,
+    "@google/genai@2.32.0": true,
+    "@google/genai@1.52.0": true
+  }
+}

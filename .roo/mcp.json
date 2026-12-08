@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "docker-mcp": {
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "docker-mcp"],
+      "disabled": false,
+      "alwaysAllow": []
+    },
+    "playwright": {
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "playwright"],
+      "disabled": false,
+      "alwaysAllow": []
+    },
+    "context7": {
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "context7"],
+      "disabled": false,
+      "alwaysAllow": []
+    }
+  }
+}

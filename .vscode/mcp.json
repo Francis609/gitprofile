@@ -1,0 +1,53 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "github-pat",
+      "description": "GitHub personal access token for the GitHub MCP server",
+      "password": true
+    },
+    {
+      "type": "promptString",
+      "id": "cast-imaging-url",
+      "description": "CAST Imaging MCP endpoint URL",
+      "password": false
+    },
+    {
+      "type": "promptString",
+      "id": "cast-imaging-api-key",
+      "description": "CAST Imaging API key",
+      "password": true
+    }
+  ],
+  "servers": {
+    "docker-mcp": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "docker-mcp"]
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "playwright"]
+    },
+    "context7": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "context7"]
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${input:github-pat}"
+      }
+    },
+    "cast-imaging": {
+      "type": "http",
+      "url": "${input:cast-imaging-url}",
+      "headers": {
+        "x-api-key": "${input:cast-imaging-api-key}"
+      }
+    }
+  }
+}

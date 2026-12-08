@@ -1,0 +1,52 @@
+{
+  "mcpServers": {
+    "docker-mcp": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "docker-mcp"],
+      "tools": ["*"]
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "playwright"],
+      "tools": ["*"]
+    },
+    "context7": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "context7"],
+      "tools": ["*"]
+    },
+    "desktop-commander": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "desktop-commander"],
+      "tools": ["*"]
+    },
+    "filesystem": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "filesystem"],
+      "tools": ["*"]
+    },
+    "git": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "git"],
+      "tools": ["*"]
+    },
+    "markdownify": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "markdownify"],
+      "tools": ["*"]
+    },
+    "markitdown": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "markitdown"],
+      "tools": ["*"]
+    }
+  }
+}

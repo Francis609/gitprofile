@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "docker-mcp": {
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "docker-mcp"],
+      "timeout": 120000,
+      "trust": false
+    },
+    "playwright": {
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "playwright"],
+      "timeout": 120000,
+      "trust": false
+    },
+    "context7": {
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "context7"],
+      "timeout": 120000,
+      "trust": false
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "docker-mcp": {
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "docker-mcp"],
+      "disabled": false,
+      "autoApprove": []
+    },
+    "playwright": {
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "playwright"],
+      "disabled": false,
+      "autoApprove": []
+    },
+    "context7": {
+      "command": "node",
+      "args": [".agents/mcp/launch.mjs", "context7"],
+      "disabled": false,
+      "autoApprove": []
+    },
+    "cast-imaging": {
+      "url": "${CAST_IMAGING_MCP_URL}",
+      "headers": {
+        "x-api-key": "${CAST_IMAGING_API_KEY}"
+      },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}

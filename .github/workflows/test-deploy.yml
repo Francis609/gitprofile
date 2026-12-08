@@ -28,6 +28,9 @@ jobs:
       - name: Check agent skills
         run: npm run skills:check
 
+      - name: Check MCP wiring
+        run: npm run mcp:check
+
       - name: Audit npm dependencies
         run: |
           npm audit --audit-level=low

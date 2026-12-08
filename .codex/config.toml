@@ -1,0 +1,26 @@
+# Project-scoped MCP servers. Every entry starts `.agents/mcp/launch.mjs`,
+# which resolves PATH and cleans stale toolchain variables before launching the
+# real command. Codex loads this after the project is trusted.
+[mcp_servers.docker_mcp]
+command = "node"
+args = [".agents/mcp/launch.mjs", "docker-mcp"]
+startup_timeout_sec = 120
+tool_timeout_sec = 120
+enabled = true
+default_tools_approval_mode = "prompt"
+
+[mcp_servers.playwright]
+command = "node"
+args = [".agents/mcp/launch.mjs", "playwright"]
+startup_timeout_sec = 120
+tool_timeout_sec = 120
+enabled = true
+default_tools_approval_mode = "prompt"
+
+[mcp_servers.context7]
+command = "node"
+args = [".agents/mcp/launch.mjs", "context7"]
+startup_timeout_sec = 120
+tool_timeout_sec = 120
+enabled = true
+default_tools_approval_mode = "prompt"

@@ -7,6 +7,16 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.agents/skills/*/
+.claude/skills/*/
+.codex/skills/*/
+.desktop-commander/skills/*/
+.gemini/skills/*/
+.github/skills/*/
+.kiro/skills/*/
+.opencode/skills/*/
+.codelens/
+.agents/AGENTS.md
 dist
 dist-ssr
 *.local

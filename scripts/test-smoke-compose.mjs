@@ -29,7 +29,6 @@ function run(command, args, env = process.env) {
     cwd: root,
     env,
     stdio: 'inherit',
-    shell: process.platform === 'win32',
   });
 
   if (result.error) {
@@ -43,7 +42,6 @@ function publishedDockerPorts() {
   const result = spawnSync('docker', ['ps', '--format', '{{.Ports}}'], {
     cwd: root,
     encoding: 'utf8',
-    shell: process.platform === 'win32',
   });
   if (result.status !== 0) {
     throw new Error(
@@ -108,31 +106,42 @@ try {
   );
   composeStarted = true;
 
-  const startTlsCode = startDevCode === 0
-    ? run(
-        'docker',
-        [
-          ...tlsComposeArgs,
-          'up',
-          '--pull',
-          'always',
-          '--detach',
-          '--build',
-          '--wait',
-          '--wait-timeout',
-          '180',
-          'staging',
-          'prod',
-        ],
-        env,
-      )
-    : startDevCode;
+  const startTlsCode =
+    startDevCode === 0
+      ? run(
+          'docker',
+          [
+            ...tlsComposeArgs,
+            'up',
+            '--pull',
+            'always',
+            '--detach',
+            '--build',
+            '--wait',
+            '--wait-timeout',
+            '180',
+            'staging',
+            'prod',
+          ],
+          env,
+        )
+      : startDevCode;
 
   if (startTlsCode === 0) {
     env.DEV_URL = `http://127.0.0.1:${ports[0]}/`;
     env.STAGING_URL = `https://127.0.0.1:${ports[2]}/`;
     env.PROD_URL = `https://127.0.0.1:${ports[4]}/`;
-    exitCode = run('npm', ['run', 'test:smoke'], env);
+    exitCode = run(
+      process.execPath,
+      [
+        'node_modules/vitest/vitest.mjs',
+        'run',
+        '--config',
+        'vitest.external.config.ts',
+        'tests/smoke.test.mjs',
+      ],
+      env,
+    );
   } else {
     exitCode = startTlsCode;
   }

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "docker-mcp": {
+        "type": "local",
+        "command": ["node", ".agents/mcp/launch.mjs", "docker-mcp"],
+        "timeout": {
+          "startup": 120000,
+          "catalog": 120000,
+          "execution": 120000
+        }
+      },
+      "playwright": {
+        "type": "local",
+        "command": ["node", ".agents/mcp/launch.mjs", "playwright"],
+        "timeout": {
+          "startup": 120000,
+          "catalog": 120000,
+          "execution": 120000
+        }
+      },
+      "context7": {
+        "type": "local",
+        "command": ["node", ".agents/mcp/launch.mjs", "context7"],
+        "timeout": {
+          "startup": 120000,
+          "catalog": 120000,
+          "execution": 120000
+        }
+      }
+    }
+  }
+}

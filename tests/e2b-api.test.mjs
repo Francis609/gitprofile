@@ -8,7 +8,7 @@ const apiPath = fileURLToPath(new URL('../e2b-api.mjs', import.meta.url));
 let child;
 let baseUrl;
 let childOutput = '';
-const accessToken = 'test-client-access-token';
+const accessToken = 'test-client-access-token-with-at-least-32-bytes';
 
 async function getFreePort() {
   const server = createServer();
@@ -29,6 +29,8 @@ beforeAll(async () => {
     E2B_API_PORT: String(port),
     E2B_RATE_LIMIT_MAX: '2',
     E2B_RATE_LIMIT_WINDOW_MS: '60000',
+    NODE_ENV: 'test',
+    E2B_QUOTA_STORE: 'memory',
   };
   delete env.E2B_API_KEY;
   delete env.E2B_API_ACCESS_TOKEN;
@@ -89,14 +91,40 @@ test('execution endpoint reports missing server key as 503', async () => {
   });
 });
 
+test('enabled execution refuses to start without a shared persistent quota store', async () => {
+  const port = await getFreePort();
+  const env = {
+    ...process.env,
+    E2B_API_PORT: String(port),
+    E2B_API_KEY: 'server-key-for-quota-store-test',
+  };
+  delete env.REDIS_URL;
+  delete env.E2B_API_ACCESS_TOKEN;
+  const result = await new Promise((resolve) => {
+    const failedChild = spawn(process.execPath, [apiPath], {
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let output = '';
+    failedChild.stderr.setEncoding('utf8').on('data', (data) => {
+      output += data;
+    });
+    failedChild.on('close', (code) => resolve({ code, output }));
+  });
+  expect(result.code).not.toBe(0);
+  expect(result.output).toContain('REDIS_URL is required');
+});
+
 test('execution refuses to start without a client token when server key exists', async () => {
   const port = await getFreePort();
   const env = {
     ...process.env,
     E2B_API_PORT: String(port),
     E2B_API_KEY: 'server-key-for-startup-test',
+    REDIS_URL: 'redis://127.0.0.1:6379',
   };
   delete env.E2B_API_ACCESS_TOKEN;
+  delete env.E2B_ALLOWED_ORIGINS;
   const result = await new Promise((resolve) => {
     const failedChild = spawn(process.execPath, [apiPath], {
       env,
@@ -112,6 +140,33 @@ test('execution refuses to start without a client token when server key exists',
   expect(result.output).toContain('E2B_API_ACCESS_TOKEN must be set');
 });
 
+test('execution refuses to start without an allowed origin when enabled', async () => {
+  const port = await getFreePort();
+  const env = {
+    ...process.env,
+    E2B_API_PORT: String(port),
+    E2B_API_KEY: 'server-key-for-origin-startup-test',
+    REDIS_URL: 'redis://127.0.0.1:6379',
+    E2B_API_ACCESS_TOKEN: accessToken,
+  };
+  delete env.E2B_ALLOWED_ORIGINS;
+  const result = await new Promise((resolve) => {
+    const failedChild = spawn(process.execPath, [apiPath], {
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let output = '';
+    failedChild.stderr.setEncoding('utf8').on('data', (data) => {
+      output += data;
+    });
+    failedChild.on('close', (code) => resolve({ code, output }));
+  });
+  expect(result.code).not.toBe(0);
+  expect(result.output).toContain(
+    'E2B_ALLOWED_ORIGINS must list trusted local app origins',
+  );
+});
+
 test('configured execution requires bearer authentication and JSON', async () => {
   const port = await getFreePort();
   const env = {
@@ -119,7 +174,10 @@ test('configured execution requires bearer authentication and JSON', async () =>
     E2B_API_PORT: String(port),
     E2B_API_KEY: 'server-key-for-auth-test',
     E2B_API_ACCESS_TOKEN: accessToken,
+    E2B_ALLOWED_ORIGINS: 'http://localhost:5173',
     E2B_MAX_REQUEST_BYTES: '1024',
+    NODE_ENV: 'test',
+    E2B_QUOTA_STORE: 'memory',
   };
   delete env.SENTRY_DSN;
   const authenticatedChild = spawn(process.execPath, [apiPath], {
@@ -162,6 +220,18 @@ test('configured execution requires bearer authentication and JSON', async () =>
     });
     expect(unauthorized.status).toBe(401);
 
+    const forbiddenOrigin = await fetch(`${authenticatedUrl}/api/e2b/run`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${accessToken}`,
+        origin: 'https://attacker.example',
+        'x-e2b-client-ip': '127.0.0.1',
+      },
+      body: JSON.stringify({ code: '1 + 1' }),
+    });
+    expect(forbiddenOrigin.status).toBe(403);
+
     const wrongToken = await fetch(`${authenticatedUrl}/api/e2b/run`, {
       method: 'POST',
       headers: {
@@ -176,6 +246,8 @@ test('configured execution requires bearer authentication and JSON', async () =>
       method: 'POST',
       headers: {
         authorization: `Bearer ${accessToken}`,
+        origin: 'http://localhost:5173',
+        'x-e2b-client-ip': '127.0.0.1',
         'content-type': 'text/plain',
       },
       body: 'code',
@@ -186,6 +258,8 @@ test('configured execution requires bearer authentication and JSON', async () =>
       method: 'POST',
       headers: {
         authorization: `Bearer ${accessToken}`,
+        origin: 'http://localhost:5173',
+        'x-e2b-client-ip': '127.0.0.1',
         'content-type': 'application/json',
       },
       body: JSON.stringify({ code: 'x'.repeat(2_000) }),
@@ -196,6 +270,128 @@ test('configured execution requires bearer authentication and JSON', async () =>
   }
 });
 
+test('execution enforces the daily request budget', async () => {
+  const port = await getFreePort();
+  const env = {
+    ...process.env,
+    E2B_API_PORT: String(port),
+    E2B_API_KEY: 'server-key-for-daily-budget-test',
+    E2B_API_ACCESS_TOKEN: accessToken,
+    E2B_ALLOWED_ORIGINS: 'http://localhost:5173',
+    E2B_MAX_DAILY_REQUESTS: '1',
+    E2B_RATE_LIMIT_MAX: '10',
+    NODE_ENV: 'test',
+    E2B_QUOTA_STORE: 'memory',
+  };
+  delete env.SENTRY_DSN;
+  const budgetChild = spawn(process.execPath, [apiPath], {
+    env,
+    stdio: ['ignore', 'ignore', 'ignore'],
+  });
+  const budgetUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const deadline = Date.now() + 10_000;
+    let ready = false;
+    while (Date.now() < deadline) {
+      if (budgetChild.exitCode !== null)
+        throw new Error('Budget API exited early');
+      try {
+        const health = await fetch(`${budgetUrl}/healthz`);
+        if (health.ok) {
+          ready = true;
+          break;
+        }
+      } catch {
+        // Wait for the temporary test server to bind.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    expect(ready).toBe(true);
+
+    const request = () =>
+      fetch(`${budgetUrl}/api/e2b/run`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          origin: 'http://localhost:5173',
+          'x-e2b-client-ip': '127.0.0.1',
+          'content-type': 'application/json',
+        },
+        body: 'not-json',
+      });
+    const first = await request();
+    expect(first.status).toBe(400);
+    const second = await request();
+    expect(second.status).toBe(429);
+    expect(await second.json()).toEqual({
+      error: 'Daily request budget reached',
+    });
+  } finally {
+    budgetChild.kill();
+  }
+});
+
+test('shared quotas enforce per-client daily limits', async () => {
+  const port = await getFreePort();
+  const env = {
+    ...process.env,
+    E2B_API_PORT: String(port),
+    E2B_API_KEY: 'server-key-for-client-quota-test',
+    E2B_API_ACCESS_TOKEN: accessToken,
+    E2B_ALLOWED_ORIGINS: 'http://localhost:5173',
+    E2B_MAX_DAILY_CLIENT_REQUESTS: '1',
+    E2B_MAX_DAILY_REQUESTS: '10',
+    NODE_ENV: 'test',
+    E2B_QUOTA_STORE: 'memory',
+  };
+  delete env.SENTRY_DSN;
+  const quotaChild = spawn(process.execPath, [apiPath], {
+    env,
+    stdio: ['ignore', 'ignore', 'ignore'],
+  });
+  const quotaUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const deadline = Date.now() + 10_000;
+    let ready = false;
+    while (Date.now() < deadline) {
+      if (quotaChild.exitCode !== null)
+        throw new Error('Client quota API exited early');
+      try {
+        const health = await fetch(`${quotaUrl}/healthz`);
+        if (health.ok) {
+          ready = true;
+          break;
+        }
+      } catch {
+        // Wait for the temporary test server to bind.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    expect(ready).toBe(true);
+    const request = () =>
+      fetch(`${quotaUrl}/api/e2b/run`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          origin: 'http://localhost:5173',
+          'x-e2b-client-ip': '127.0.0.1',
+          'content-type': 'application/json',
+        },
+        body: 'not-json',
+      });
+    expect((await request()).status).toBe(400);
+    const second = await request();
+    expect(second.status).toBe(429);
+    expect(await second.json()).toEqual({
+      error: 'Daily client quota reached',
+    });
+  } finally {
+    quotaChild.kill();
+  }
+});
+
 test('execution rate-limits authenticated requests before launching sandboxes', async () => {
   const port = await getFreePort();
   const env = {
@@ -203,8 +399,11 @@ test('execution rate-limits authenticated requests before launching sandboxes', 
     E2B_API_PORT: String(port),
     E2B_API_KEY: 'server-key-for-rate-limit-test',
     E2B_API_ACCESS_TOKEN: accessToken,
+    E2B_ALLOWED_ORIGINS: 'http://localhost:5173',
     E2B_RATE_LIMIT_MAX: '1',
     E2B_RATE_LIMIT_WINDOW_MS: '60000',
+    NODE_ENV: 'test',
+    E2B_QUOTA_STORE: 'memory',
   };
   delete env.SENTRY_DSN;
   const limitedChild = spawn(process.execPath, [apiPath], {
@@ -217,7 +416,8 @@ test('execution rate-limits authenticated requests before launching sandboxes', 
     const deadline = Date.now() + 10_000;
     let ready = false;
     while (Date.now() < deadline) {
-      if (limitedChild.exitCode !== null) throw new Error('Rate-limit API exited early');
+      if (limitedChild.exitCode !== null)
+        throw new Error('Rate-limit API exited early');
       try {
         const health = await fetch(`${limitedUrl}/healthz`);
         if (health.ok) {
@@ -231,14 +431,17 @@ test('execution rate-limits authenticated requests before launching sandboxes', 
     }
     expect(ready).toBe(true);
 
-    const request = () => fetch(`${limitedUrl}/api/e2b/run`, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${accessToken}`,
-        'content-type': 'application/json',
-      },
-      body: 'not-json',
-    });
+    const request = () =>
+      fetch(`${limitedUrl}/api/e2b/run`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          origin: 'http://localhost:5173',
+          'x-e2b-client-ip': '127.0.0.1',
+          'content-type': 'application/json',
+        },
+        body: 'not-json',
+      });
     const first = await request();
     expect(first.status).toBe(400);
     const second = await request();

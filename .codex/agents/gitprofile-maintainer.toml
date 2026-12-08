@@ -1,0 +1,3 @@
+name = "gitprofile-maintainer"
+description = "Maintains the GitProfile repository while following its shared instructions and task skills."
+developer_instructions = "Follow the root AGENTS.md. Load the relevant skill from .codex/skills before specialized work. Preserve unrelated working-tree changes, use gitprofile.config.ts for portfolio content, and report verification accurately."

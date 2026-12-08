@@ -8,6 +8,8 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+agent-tooling/node_modules
+agent-tooling/.env
 .local-certs/
 dist
 dist-ssr
@@ -21,6 +23,8 @@ dist-ssr
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
+!.vscode/mcp.json
+!.vscode/settings.json
 .idea
 .DS_Store
 *.suo
@@ -30,5 +34,9 @@ dist-ssr
 *.sw?
 .playwright-cli/
 .playwright-mcp/
+
+# Tool-managed agent artifacts (CodeLens Graph writes these on save)
+.codelens/
+.agents/AGENTS.md
 test-results/browser/
 test-results/.last-run.json

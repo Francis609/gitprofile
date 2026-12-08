@@ -22,7 +22,7 @@ ENV NODE_ENV=production E2B_API_PORT=3001
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --omit=dev \
   && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
-COPY e2b-api.mjs ./
+COPY e2b-api.mjs e2b-quota.mjs ./
 USER node
 EXPOSE 3001
 CMD ["node", "e2b-api.mjs"]

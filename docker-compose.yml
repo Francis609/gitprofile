@@ -4,6 +4,12 @@ services:
     build:
       context: .
       target: e2b-api
+    networks:
+      - e2b-proxy
+      - e2b-quota
+    depends_on:
+      quota-redis:
+        condition: service_healthy
     environment:
       # Optional: only this profile needs a key, so make it a blank value
       # rather than a required one. A blank key makes the API return 503
@@ -14,9 +20,11 @@ services:
       E2B_RATE_LIMIT_WINDOW_MS: ${E2B_RATE_LIMIT_WINDOW_MS:-60000}
       E2B_RATE_LIMIT_MAX: ${E2B_RATE_LIMIT_MAX:-10}
       E2B_MAX_CONCURRENT: ${E2B_MAX_CONCURRENT:-2}
+      E2B_MAX_DAILY_REQUESTS: ${E2B_MAX_DAILY_REQUESTS:-100}
+      E2B_MAX_DAILY_CLIENT_REQUESTS: ${E2B_MAX_DAILY_CLIENT_REQUESTS:-20}
+      REDIS_URL: redis://quota-redis:6379
+      E2B_ALLOWED_ORIGINS: ${E2B_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       SENTRY_DSN: ${SENTRY_DSN:-}
-    ports:
-      - '127.0.0.1:3001:3001'
     restart: unless-stopped
     init: true
     read_only: true
@@ -37,12 +45,39 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 5s
+
+  quota-redis:
+    profiles: [e2b]
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes', --save, '60', '1']
+    networks:
+      - e2b-quota
+    volumes:
+      - e2b-quota-data:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   dev:
     build:
       context: .
       target: development
+    networks:
+      - default
+      - e2b-proxy
     cpus: 2.0
     mem_limit: 1g
     pids_limit: 256
@@ -170,3 +205,12 @@ services:
       interval: 30s
       timeout: 3s
       retries: 3
+
+networks:
+  e2b-proxy:
+    driver: bridge
+  e2b-quota:
+    internal: true
+
+volumes:
+  e2b-quota-data:

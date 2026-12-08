@@ -99,6 +99,14 @@ export default defineConfig(({ mode }) => {
                 headers: {
                   Authorization: `Bearer ${env.E2B_API_ACCESS_TOKEN}`,
                 },
+                configure: (proxy) => {
+                  proxy.on('proxyReq', (proxyRequest, request) => {
+                    proxyRequest.setHeader(
+                      'X-E2B-Client-IP',
+                      request.socket.remoteAddress || 'unknown',
+                    );
+                  });
+                },
               }
             : {}),
         },

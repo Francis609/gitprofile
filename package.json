@@ -30,6 +30,7 @@
     "lint:fix": "eslint . --fix --report-unused-disable-directives --max-warnings 0",
     "skills:check": "node scripts/sync-agent-skills.mjs --check",
     "skills:update": "node scripts/sync-agent-skills.mjs --write",
+    "mcp:check": "node scripts/check-mcp-configs.mjs",
     "status": "node scripts/repo-status.mjs",
     "logs:collect": "node scripts/collect-compose-logs.mjs",
     "prettier": "prettier --check \"./**/*.{js,jsx,ts,tsx,css,md,json}\"",
@@ -47,7 +48,8 @@
     "@sentry/react": "^11.23.0",
     "dompurify": "^3.5.1",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "redis": "^6.4.0"
   },
   "overrides": {
     "glob": "^15.0.0",
