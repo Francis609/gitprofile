@@ -30,7 +30,9 @@ CMD ["node", "e2b-api.mjs"]
 # Compile a selected Vite mode into static assets.
 FROM node:22-alpine AS builder
 WORKDIR /app
-RUN chown node:node /app
+RUN npm install --global npm@latest \
+  && chown -R node:node /usr/local/lib/node_modules/npm /usr/local/bin/npm \
+  && chown node:node /app
 COPY --chown=node:node package.json package-lock.json .npmrc ./
 USER node
 RUN npm ci
@@ -39,6 +41,8 @@ ARG BUILD_MODE=production
 ARG VITE_SENTRY_DSN
 ENV VITE_SENTRY_DSN=${VITE_SENTRY_DSN}
 RUN npm run build -- --mode ${BUILD_MODE}
+USER root
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Small local static server for staging/production-like preview.
 FROM nginxinc/nginx-unprivileged:alpine AS runtime

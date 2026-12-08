@@ -1,4 +1,5 @@
-node_modules
+**/node_modules
+agent-tooling
 npm-debug.log*
 dist
 dist-ssr
@@ -7,6 +8,19 @@ dist-ssr
 .github
 .vscode
 .idea
+.run
+.codex
+.gemini
+.kiro
+.roo
+.opencode
+.claude
+.agents
+.desktop-commander
+test-results
+logs
+.playwright-cli
+.playwright-mcp
 *.local
 .env
 .env.*

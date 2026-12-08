@@ -29,7 +29,9 @@ jobs:
         run: npm run skills:check
 
       - name: Audit npm dependencies
-        run: npm audit --audit-level=low
+        run: |
+          npm audit --audit-level=low
+          npm audit --prefix agent-tooling --audit-level=low
 
       - name: Run unit and optimization tests
         run: npm test
@@ -68,14 +70,17 @@ jobs:
           HTTP_URL: http://127.0.0.1:8080/
 
       - name: Collect Compose logs on failure
-        if: failure()
+        if: failure() && github.event_name != 'pull_request' && github.repository == 'arifszn/gitprofile'
+        env:
+          TRUSTED_LOG_COLLECTION: 'true'
+          LOG_COLLECTION_TRUSTED: 'true'
         run: |
-          logs=$(docker compose --profile staging --profile prod logs --no-color --timestamps --tail 500 2>&1 || true)
-          printf '%s\n' "$logs"
+          docker compose --profile staging --profile prod logs --no-color --timestamps --tail 500 2>&1 \
+            | node scripts/redact-logs.mjs | tee /tmp/redacted-compose-logs.txt
           {
-            echo '### Compose service logs (failure only)'
+            echo '### Compose service logs (trusted repository failure only)'
             echo '```text'
-            printf '%s\n' "$logs"
+            cat /tmp/redacted-compose-logs.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -89,8 +94,19 @@ jobs:
       - name: Scan repository files
         run: >-
           trivy fs --scanners vuln,misconfig,secret
-          --severity HIGH,CRITICAL --exit-code 1
-          --skip-dirs node_modules --skip-dirs dist --skip-dirs .local-certs .
+          --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1
+          --skip-dirs node_modules --skip-dirs agent-tooling/node_modules
+          --skip-dirs dist --skip-dirs .local-certs --skip-dirs test-results .
+
+      - name: Build and scan every Dockerfile target
+        run: |
+          set -euo pipefail
+          for target in development e2b-api builder runtime runtime-tls; do
+            image="gitprofile-audit:${target}"
+            docker build --target "$target" --tag "$image" .
+            trivy image --scanners vuln,misconfig,secret \
+              --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 "$image"
+          done
 
       - name: Run lint
         run: npm run lint
